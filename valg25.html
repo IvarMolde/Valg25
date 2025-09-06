@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stortingssimulator 2025 </title>
+<style>
+  /* ===== Moderne, lys palett (AA/AAA-kontrast) ===== */
+  :root{
+    --bg:#f6f8fb;           /* lys bakgrunn */
+    --ink:#1f2732;          /* primær tekst */
+    --muted:#5b6472;        /* sekundær tekst */
+    --card:#ffffff;         /* kort/bakgrunn */
+    --line:#e3e8ef;         /* kantlinje */
+    --grid:#e9edf3;         /* diagram grid */
+
+    --accent:#2563eb;       /* aksent blå (AA på hvit) */
+    --good:#16a34a;         /* grønn */
+    --warn:#f59e0b;         /* gul */
+    --bad:#dc2626;          /* rød */
+
+    /* Partifarger (tilgjengelighetjustert) */
+    --c-ap:#e11d48;   /* rød-rosa */
+    --c-h:#1d4ed8;    /* blå */
+    --c-frp:#0ea5e9;  /* cyan */
+    --c-sp:#10b981;   /* grønn */
+    --c-sv:#b91c1c;   /* mørk rød */
+    --c-r:#ef4444;    /* rød */
+    --c-mdg:#22c55e;  /* grønn lys */
+    --c-krf:#d97706;  /* oransje */
+    --c-v:#14b8a6;    /* teal */
+    --c-p10:#8b5cf6;  /* lilla */
+  }
+
+  /* ===== Grunnstil ===== */
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;
+    line-height:1.45;
+  }
+  header{
+    position:sticky;top:0;z-index:10;
+    background:linear-gradient(180deg,#ffffffee,#ffffffcc 60%,#ffffff00);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    padding:14px 14px 10px;
+  }
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px}
+
+  .wrap{max-width:1100px;margin:0 auto;padding:16px 12px 160px;display:grid;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .section-title{font-weight:800;margin:0 0 10px}
+
+  /* ===== Inndata-rad ===== */
+  .cols{display:grid;gap:12px}
+  @media (min-width:960px){ .cols{grid-template-columns:1fr 1fr} }
+
+  .party{
+    display:grid;grid-template-columns:28px 1fr 160px 170px;gap:12px;align-items:center;
+    padding:12px;border-radius:12px;border:1px solid var(--line);background:#fbfdff;
+  }
+  .swatch{width:22px;height:22px;border-radius:6px;border:1px solid #0001}
+  .label{line-height:1.15}
+  .label b{font-size:15px}
+  .label .minor{color:var(--muted)}
+  .slide{width:100%}
+  .textlike{
+    width:170px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);font-weight:600;
+  }
+  .editname{width:100%;max-width:240px}
+
+  .row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+  .flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:6px 10px;border-radius:999px;background:#f3f6fb;border:1px solid var(--line);color:#374151;font-size:12px;
+  }
+  .pill b{color:#0f172a}
+  .error{background:#fee2e2;border-color:#fecaca;color:#7f1d1d}
+  button{
+    appearance:none;border:1px solid var(--line);background:#fff;
+    color:#0f172a;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;
+  }
+  button:hover{background:#f7fafc}
+  button:active{transform:translateY(1px)}
+  .primary{background:var(--accent);color:white;border-color:var(--accent)}
+  .primary:hover{filter:brightness(0.97)}
+
+  /* ===== Diagram ===== */
+  .chart{width:100%;height:340px;margin-top:6px}
+  .chartPct{width:100%;height:220px;margin-top:6px}
+  .gridline{stroke:var(--grid);stroke-width:1}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .legend .item{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:#f3f6fb;border:1px solid var(--line)}
+  .legend .box{width:14px;height:14px;border-radius:3px;border:1px solid #0001}
+
+  /* ===== KPI / koalisjon ===== */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 6px}
+  .k{background:#f7fafc;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .k .big{font-size:20px;font-weight:800}
+  .coal-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  @media (min-width:960px){ .coal-list{grid-template-columns:repeat(6,1fr)} }
+  .chk{display:flex;gap:8px;align-items:center;background:#f3f6fb;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+
+  /* ===== Quiz ===== */
+  .quiz-item{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:#f7fafc}
+  .quiz-item .q{font-weight:600}
+  .quiz-item .msg{font-size:12px}
+  .good{color:var(--good)} .bad{color:var(--bad)} .score{font-weight:800}
+
+  /* ===== Ordforklaringer ===== */
+  .glossary{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .gbtn{background:#eef2ff;border:1px solid #dbe2ff;color:#1e3a8a;padding:8px 10px;border-radius:8px;font-weight:700}
+  .gbtn:hover{filter:brightness(0.98)}
+  .gpanel{margin-top:8px;padding:12px;border-radius:10px;background:#f7fafc;border:1px solid var(--line);display:none}
+  .gpanel.show{display:block}
+
+  /* ===== Footer ===== */
+  .foot{position:fixed;inset:auto 0 0 0;background:linear-gradient(180deg,#ffffff00,#ffffffea 20%,#ffffffff);border-top:1px solid var(--line);padding:12px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .sp{flex:1}
+</style>
+</head>
+<body>
+  <header>
+    <h1>Storting-simulator (169 mandater)</h1>
+    <div class="sub">Skriv inn prosent (du kan bruke <b>komma</b> eller punktum). Klikk <b>Send inn</b> for å beregne mandater (150 grunn + 19 utjevning, sperregrense 4 %).</div>
+  </header>
+
+  <div class="wrap">
+    <!-- 1) Inndata -->
+    <div class="card">
+      <div class="section-title">1) Legg inn oppslutning (summen må være ≤ 100 %)</div>
+      <div class="cols" id="controls"></div>
+      <div class="row" style="margin-top:10px">
+        <div class="flex">
+          <span class="pill">Foreløpig sum: <b id="sumDraft">0,0%</b></span>
+          <span class="pill">Ufordelt nå: <b id="leftDraft">100,0%</b></span>
+        </div>
+        <div class="flex">
+          <button id="submitBtn" class="primary">Send inn</button>
+          <button id="resetBtn">Nullstill</button>
+        </div>
+      </div>
+      <div id="errorBox" class="pill error" style="display:none;margin-top:10px">Summen er over 100 %. Juster tallene og prøv igjen.</div>
+    </div>
+
+    <!-- 2) Resultater -->
+    <div class="card" id="resultsCard" style="display:none">
+      <div class="section-title">2) Resultater</div>
+
+      <div class="row">
+        <div class="flex">
+          <span class="pill">Gyldig sum: <b id="sumPct">0,0%</b></span>
+          <span class="pill">Over sperregrense (≥4 %): <b id="overThresh">–</b></span>
+          <span class="pill">Flertall: <b>85</b> seter</span>
+        </div>
+        <div class="flex">
+          <button id="normalizeBtn" title="Skaler dagens tall slik at summen blir 100 %">Normaliser til 100 %</button>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="k"><div class="minor">Mandater totalt</div><div class="big">169</div></div>
+        <div class="k"><div class="minor">Grunnmandater</div><div class="big">150</div></div>
+        <div class="k"><div class="minor">Utjevningsmandater</div><div class="big">19</div></div>
+        <div class="k"><div class="minor">Sperregrense</div><div class="big">4 %</div></div>
+      </div>
+
+      <!-- Mandatdiagram -->
+      <svg class="chart" viewBox="0 0 100 100" preserveAspectRatio="none" id="chart" aria-label="Søylediagram over partimandater"></svg>
+
+      <!-- Prosent-oversikt -->
+      <div class="section-title" style="margin-top:14px">Prosentvisning (0–100 %)</div>
+      <svg class="chartPct" viewBox="0 0 100 100" preserveAspectRatio="none" id="chartPct" aria-label="Prosent-oppslutning per parti"></svg>
+
+      <div class="legend" id="legend"></div>
+      <div class="minor" id="note" style="margin-top:6px"></div>
+    </div>
+
+    <!-- 3) Koalisjon -->
+    <div class="card" id="coalCard" style="display:none">
+      <div class="row">
+        <div class="section-title" style="margin:0">3) Koalisjonstester</div>
+        <div class="pill">Valgt koalisjon: <b id="coalSeats">0</b> seter <span id="coalStatus" class="bad">(&lt; 85)</span></div>
+      </div>
+      <div class="minor" style="margin:-4px 0 8px">Hak av partier og se om de får flertall.</div>
+      <div class="coal-list" id="coalList"></div>
+    </div>
+
+    <!-- 4) Oppgaver -->
+    <div class="card" id="quizCard" style="display:none">
+      <div class="section-title">4) Oppgaver (True / False)</div>
+      <div class="minor" style="margin:-2px 0 10px">Svar på utsagn om mandatfordelingen. Trykk <b>Riktig</b> eller <b>Galt</b>. Du ser poeng med en gang.</div>
+      <div id="quizList" style="display:grid;gap:8px"></div>
+      <div class="pill" style="margin-top:10px">Poengsum: <span class="score" id="quizScore">0</span> / 10</div>
+    </div>
+
+    <!-- 5) Ordforklaringer -->
+    <div class="card">
+      <div class="section-title">5) Ordforklaringer – klikk og les (nivå A2)</div>
+      <div class="glossary" id="glossaryBtns"></div>
+      <div id="glossaryPanel" class="gpanel"></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="bar">
+      <div class="sp minor">Tall lagres lokalt i nettleseren. Søyler vises ikke for partier med 0 %. Parti 10 kan få eget navn.</div>
+      <span class="pill">Tilgjengelig design • Lys modus</span>
+    </div>
+  </div>
+
+<script>
+(function(){
+  /* ===== Data ===== */
+  const parties = [
+    {key:'Ap',  name:'Arbeiderpartiet',     leader:'Jonas Gahr Støre',        color:getComputedStyle(document.documentElement).getPropertyValue('--c-ap').trim(),  draft:0, pct:0},
+    {key:'H',   name:'Høyre',               leader:'Erna Solberg',            color:getComputedStyle(document.documentElement).getPropertyValue('--c-h').trim(),   draft:0, pct:0},
+    {key:'Frp', name:'Fremskrittspartiet',  leader:'Sylvi Listhaug',          color:getComputedStyle(document.documentElement).getPropertyValue('--c-frp').trim(), draft:0, pct:0},
+    {key:'Sp',  name:'Senterpartiet',       leader:'Trygve Slagsvold Vedum',  color:getComputedStyle(document.documentElement).getPropertyValue('--c-sp').trim(),  draft:0, pct:0},
+    {key:'SV',  name:'Sosialistisk Venstre',leader:'Kirsti Bergstø',          color:getComputedStyle(document.documentElement).getPropertyValue('--c-sv').trim(),  draft:0, pct:0},
+    {key:'R',   name:'Rødt',                leader:'Marie Sneve Martinussen', color:getComputedStyle(document.documentElement).getPropertyValue('--c-r').trim(),   draft:0, pct:0},
+    {key:'MDG', name:'Miljøpartiet De Grønne', leader:'Arild Hermstad',       color:getComputedStyle(document.documentElement).getPropertyValue('--c-mdg').trim(), draft:0, pct:0},
+    {key:'KrF', name:'Kristelig Folkeparti', leader:'Dag Inge Ulstein',       color:getComputedStyle(document.documentElement).getPropertyValue('--c-krf').trim(), draft:0, pct:0},
+    {key:'V',   name:'Venstre',             leader:'Guri Melby',              color:getComputedStyle(document.documentElement).getPropertyValue('--c-v').trim(),   draft:0, pct:0},
+    {key:'P10', name:'Nytt parti',          leader:'',                        color:getComputedStyle(document.documentElement).getPropertyValue('--c-p10').trim(), draft:0, pct:0, editable:true}
+  ];
+  const TOTAL_SEATS=169, BASE_SEATS=150, LEVEL_SEATS=19, THRESH=4.0;
+  const LS_KEY='storting-sim-light-commas-v1';
+
+  /* ===== Persistens ===== */
+  try{
+    const saved = JSON.parse(localStorage.getItem(LS_KEY)||'{}');
+    if(saved && Array.isArray(saved.items)){
+      saved.items.slice(0,parties.length).forEach((it,i)=>{
+        if(!it) return;
+        if(typeof it.name==='string' && parties[i].editable) parties[i].name = it.name;
+        if(typeof it.pct==='number') parties[i].pct = clamp01(it.pct);
+        if(typeof it.draft==='number') parties[i].draft = clamp01(it.draft);
+      });
+    }
+  }catch(e){}
+  function persist(){
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      items: parties.map(p=>({name:p.name, pct:+p.pct, draft:+p.draft}))
+    }));
+  }
+
+  /* ===== Hjelpere ===== */
+  const round1 = v => Math.round((Number(v)||0)*10)/10;
+  function parsePct(str){
+    if(typeof str!=='string') str = String(str ?? '');
+    const s = str.trim().replace(',', '.');
+    const n = Number(s);
+    return Number.isFinite(n) ? n : NaN;
+  }
+  function clamp01(v){ v=Number(v)||0; return Math.max(0, Math.min(100, round1(v))); }
+  function fmtPctNb(v){ return (round1(Number(v)||0)).toFixed(1).replace('.',',') + '%'; }
+  function fmtPctField(v){ return (round1(Number(v)||0)).toFixed(1).replace('.',','); }
+  const sumDraft = ()=> parties.reduce((a,p)=>a+(+p.draft||0),0);
+  const sumPct   = ()=> parties.reduce((a,p)=>a+(+p.pct  ||0),0);
+
+  /* ===== Sainte-Laguë (modifisert) ===== */
+  function sainteLagueSeats(votes, seats, firstDiv=1.4){
+    const n=votes.length,alloc=Array(n).fill(0);
+    for(let t=0;t<seats;t++){
+      let best=-1,bq=-1;
+      for(let i=0;i<n;i++){
+        const div=alloc[i]===0?firstDiv:(2*alloc[i]+1);
+        const q=votes[i]/div;
+        if(q>bq || (q===bq && votes[i]>(votes[best]||-1))){best=i;bq=q;}
+      }
+      alloc[best]++;
+    }
+    return alloc;
+  }
+  function allocateSeats(pcts){
+    const votes=pcts.map(p=>Math.max(0,+p||0));
+    const base=sainteLagueSeats(votes,BASE_SEATS,1.4);
+    const ideal=sainteLagueSeats(votes,TOTAL_SEATS,1.4);
+    const eligible=votes.map((_,i)=>pcts[i]>=THRESH);
+    const current=base.slice(); const add=Array(votes.length).fill(0);
+    for(let k=0;k<LEVEL_SEATS;k++){
+      let best=-1,bestDelta=-Infinity;
+      for(let i=0;i<votes.length;i++){
+        if(!eligible[i]) continue;
+        const delta=ideal[i]-current[i];
+        if(delta>bestDelta || (delta===bestDelta && votes[i]>(votes[best]||-1))){best=i;bestDelta=delta;}
+      }
+      if(bestDelta<=0){
+        let bestQ=-1;best=-1;
+        for(let i=0;i<votes.length;i++){
+          if(!eligible[i]) continue;
+          const div=current[i]===0?1.4:(2*current[i]+1);
+          const q=votes[i]/div; if(q>bestQ){bestQ=q;best=i;}
+        }
+      }
+      current[best]++; add[best]++;
+    }
+    return {base,add,total:current,ideal,eligible};
+  }
+
+  /* ===== UI refs ===== */
+  const controls=document.getElementById('controls');
+  const sumDraftEl=document.getElementById('sumDraft');
+  const leftDraftEl=document.getElementById('leftDraft');
+  const sumPctEl=document.getElementById('sumPct');
+  const overThreshEl=document.getElementById('overThresh');
+  const errorBox=document.getElementById('errorBox');
+  const submitBtn=document.getElementById('submitBtn');
+  const resetBtn=document.getElementById('resetBtn');
+  const normalizeBtn=document.getElementById('normalizeBtn');
+
+  const resultsCard=document.getElementById('resultsCard');
+  const coalCard=document.getElementById('coalCard');
+  const quizCard=document.getElementById('quizCard');
+
+  const chart=document.getElementById('chart');
+  const chartPct=document.getElementById('chartPct');
+  const legend=document.getElementById('legend');
+  const coalList=document.getElementById('coalList');
+
+  const quizList=document.getElementById('quizList');
+  const quizScoreEl=document.getElementById('quizScore');
+
+  /* ===== Kontroller (tekstfelt med komma) ===== */
+  function makePartyRow(p, idx){
+    const el=document.createElement('div');
+    el.className='party';
+    const label = p.editable
+      ? `<div class="label"><b>${p.key}</b><div class="minor"><input class="textlike editname" type="text" value="${p.name}" aria-label="Navn nytt parti"></div></div>`
+      : `<div class="label"><b>${p.key}</b><div class="minor">${p.name}${p.leader?` – Partileder: ${p.leader}`:''}</div></div>`;
+    el.innerHTML=`
+      <div class="swatch" style="background:${p.color}"></div>
+      ${label}
+      <input class="slide" type="range" min="0" max="100" step="0.1" value="${p.draft}" aria-label="${p.name} (slider)">
+      <input class="textlike" type="text" inputmode="decimal" pattern="[0-9]+([,\\.][0-9]*)?" lang="nb"
+             value="${fmtPctField(p.draft)}" aria-label="${p.name} prosent (tekst)">
+    `;
+    const slider=el.children[2];
+    const text=el.children[3];
+
+    if(p.editable){
+      el.querySelector('.editname').addEventListener('input',e=>{
+        p.name=e.target.value || 'Nytt parti'; persist();
+      });
+    }
+
+    const softRegex=/^\s*\d{0,3}([,.]\d{0,2})?\s*$/;
+
+    slider.addEventListener('input',e=>{
+      const v=clamp01(e.target.value); p.draft=v;
+      text.value=fmtPctField(v); persist(); renderDraft();
+    });
+    function applyFromText(forceFormat=false){
+      const raw=text.value;
+      if(!forceFormat && raw && !softRegex.test(raw)) return; // la brukeren skrive ferdig
+      const parsed=parsePct(raw);
+      if(!Number.isFinite(parsed)) return;
+      const v=clamp01(parsed); p.draft=v; slider.value=v;
+      if(forceFormat) text.value=fmtPctField(v);
+      persist(); renderDraft();
+    }
+    text.addEventListener('input',()=>applyFromText(false));
+    text.addEventListener('blur', ()=>applyFromText(true));
+    text.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault(); text.blur();} });
+
+    return el;
+  }
+  function buildControls(){ controls.innerHTML=''; parties.forEach((p,i)=>controls.appendChild(makePartyRow(p,i))); renderDraft(); }
+
+  /* ===== Utkast-visning ===== */
+  function renderDraft(){
+    const s=round1(sumDraft());
+    sumDraftEl.textContent=fmtPctNb(s).replace('.',',');
+    leftDraftEl.textContent=fmtPctNb(100-s).replace('.',',');
+  }
+
+  /* ===== Innsending ===== */
+  submitBtn.addEventListener('click',()=>{
+    const s=round1(sumDraft());
+    if(s>100){
+      errorBox.style.display='inline-flex';
+      errorBox.textContent=`Summen er ${fmtPctNb(s)} – det er over 100 %. Juster tallene og prøv igjen.`;
+      return;
+    }
+    errorBox.style.display='none';
+    parties.forEach(p=> p.pct=clamp01(p.draft));
+    persist();
+    resultsCard.style.display='block'; coalCard.style.display='block'; quizCard.style.display='block';
+    renderResults(); buildQuiz();
+    window.scrollTo({top:resultsCard.offsetTop-10,behavior:'smooth'});
+  });
+
+  /* ===== Normaliser / Nullstill ===== */
+  normalizeBtn.addEventListener('click',()=>{
+    const s=sumPct(); if(s<=0) return;
+    const scale=100/s; parties.forEach(p=> p.pct=clamp01(p.pct*scale));
+    persist(); renderResults(); buildQuiz();
+  });
+
+  resetBtn.addEventListener('click',()=>{
+    parties.forEach(p=>{p.draft=0;p.pct=0;}); selectedCoalition.clear();
+    persist(); buildControls(); resultsCard.style.display='none'; coalCard.style.display='none'; quizCard.style.display='none';
+  });
+
+  /* ===== Resultat / grafer ===== */
+  let currentResults=allocateSeats(parties.map(p=>p.pct));
+  let selectedCoalition=new Set();
+
+  function buildLegend(results){
+    legend.innerHTML='';
+    parties.forEach((p,i)=>{
+      if(p.pct<=0) return;
+      const item=document.createElement('div'); item.className='item';
+      item.innerHTML=`<span class="box" style="background:${p.color}"></span>
+        <span style="font-weight:700">${p.name}</span>
+        <span class="minor"> ${fmtPctNb(p.pct)} • ${results.total[i]} seter</span>`;
+      legend.appendChild(item);
+    });
+  }
+  function buildCoalList(results){
+    const prev=new Set(selectedCoalition); selectedCoalition.clear(); coalList.innerHTML='';
+    parties.forEach((p,i)=>{
+      if(p.pct<=0) return;
+      const wrap=document.createElement('label'); wrap.className='chk';
+      const checked=prev.has(p.name);
+      wrap.innerHTML=`<input type="checkbox" ${checked?'checked':''} data-key="${p.name}">
+                      <span>${p.name}</span><span class="minor">${results.total[i]} seter</span>`;
+      coalList.appendChild(wrap);
+    });
+    coalList.querySelectorAll('input[type="checkbox"]').forEach(cb=>{
+      if(cb.checked) selectedCoalition.add(cb.dataset.key);
+      cb.addEventListener('change',()=>{ if(cb.checked) selectedCoalition.add(cb.dataset.key); else selectedCoalition.delete(cb.dataset.key); updateCoalition(); });
+    });
+    updateCoalition(results);
+  }
+  function updateCoalition(results=currentResults){
+    let total=0; parties.forEach((p,i)=>{ if(selectedCoalition.has(p.name)) total+=results.total[i]||0; });
+    document.getElementById('coalSeats').textContent=total;
+    const st=document.getElementById('coalStatus'); st.textContent= total>=85 ? '(flertall)' : '(< 85)'; st.className = total>=85 ? 'good' : 'bad';
+  }
+
+  /* ========= NY «valgstudio»-grafikk på søyler ========= */
+  function shade(hex, amt){ // lys/mørk justering
+    hex = hex.replace('#','');
+    if(hex.length===3) hex = hex.split('').map(c=>c+c).join('');
+    const num = parseInt(hex,16);
+    let r=(num>>16)&0xff, g=(num>>8)&0xff, b=num&0xff;
+    r=Math.max(0,Math.min(255,r+amt));
+    g=Math.max(0,Math.min(255,g+amt));
+    b=Math.max(0,Math.min(255,b+amt));
+    return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+  }
+  // Tegn en "proff" søyle med gradient, kontur, skygge og topp-etikett
+  function drawProBar(svg, x, y, w, h, color, label){
+    const id = 'g'+Math.random().toString(36).slice(2,8);
+    const c1 = shade(color, 48);   // lys topp
+    const c2 = shade(color, -28);  // mørk bunn
+    const stroke = shade(color, -40);
+
+    // defs: gradient + skyggefilter
+    svg.insertAdjacentHTML('beforeend', `
+      <defs>
+        <linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%"  stop-color="${c1}"/>
+          <stop offset="55%" stop-color="${color}"/>
+          <stop offset="100%" stop-color="${c2}"/>
+        </linearGradient>
+        <filter id="${id}-shadow" x="-20%" y="-20%" width="140%" height="160%">
+          <feDropShadow dx="0" dy="0.8" stdDeviation="0.8" flood-color="${stroke}" flood-opacity="0.35"/>
+        </filter>
+      </defs>
+    `);
+
+    // «sokkel» under søyle (diskret)
+    svg.insertAdjacentHTML('beforeend',
+      `<rect x="${x}" y="${98.5}" width="${w}" height="1.5" rx="0.8" ry="0.8" fill="#dfe6f0"></rect>`);
+
+    // søyle
+    svg.insertAdjacentHTML('beforeend', `
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.2" ry="2.2"
+            fill="url(#${id})" stroke="${stroke}" stroke-width="0.4"
+            filter="url(#${id}-shadow)"></rect>
+    `);
+
+    // topp-etikett (pill)
+    const ty = Math.max(y-1.5, 3);
+    svg.insertAdjacentHTML('beforeend', `
+      <g>
+        <rect x="${x + w/2 - 6}" y="${ty-3.6}" width="12" height="4.6" rx="2.3" ry="2.3"
+              fill="#fff" stroke="#cfd6e6" stroke-width="0.3"></rect>
+        <text x="${x + w/2}" y="${ty-1.1}" font-size="3.2" text-anchor="middle" fill="#0f172a">${label}</text>
+      </g>
+    `);
+  }
+
+  function drawSeatChart(results){
+    const maxSeats=169; const n=parties.length;
+    const barW=100/(n*1.25); const gap=barW*0.25;
+    chart.innerHTML='';
+    // grid
+    for(let s=0;s<=maxSeats;s+=10){
+      const y=100-(s/maxSeats)*100;
+      chart.insertAdjacentHTML('beforeend',`<line class="gridline" x1="0" y1="${y}" x2="100" y2="${y}"></line>`);
+      if(s%20===0) chart.insertAdjacentHTML('beforeend',`<text x="1" y="${y-0.8}" font-size="3" fill="#64748b">${s}</text>`);
+    }
+    // tynn 169-linje
+    chart.insertAdjacentHTML('beforeend',`<line x1="0" y1="1.0" x2="100" y2="1.0" stroke="#94a3b8" stroke-width="1.0"></line>`);
+    // flertall 85
+    const y85=100-(85/maxSeats)*100;
+    chart.insertAdjacentHTML('beforeend',`<line x1="0" y1="${y85}" x2="100" y2="${y85}" stroke="#22c55e" stroke-width="0.8" stroke-dasharray="3 3"></line>
+      <text x="80" y="${y85-1.4}" font-size="3.2" fill="#16a34a">Flertall 85</text>`);
+
+    // søyler
+    parties.forEach((p,i)=>{
+      if(p.pct<=0) return;
+      const x=i*(barW+gap)+gap/2;
+      const h=(results.total[i]/maxSeats)*100;
+      const y=100-h;
+      drawProBar(chart, x, y, barW, h, p.color, results.total[i]);
+    });
+  }
+
+  function drawPctChart(){
+    const maxPct=100; const n=parties.length;
+    const barW=100/(n*1.25); const gap=barW*0.25;
+    chartPct.innerHTML='';
+    for(let s=0;s<=maxPct;s+=10){
+      const y=100-(s/maxPct)*100;
+      chartPct.insertAdjacentHTML('beforeend',`<line class="gridline" x1="0" y1="${y}" x2="100" y2="${y}"></line>`);
+      chartPct.insertAdjacentHTML('beforeend',`<text x="1" y="${y-0.8}" font-size="3" fill="#64748b">${s}%</text>`);
+    }
+    parties.forEach((p,i)=>{
+      if(p.pct<=0) return;
+      const x=i*(barW+gap)+gap/2;
+      const h=(p.pct/maxPct)*100;
+      const y=100-h;
+      drawProBar(chartPct, x, y, barW, h, p.color, fmtPctNb(p.pct));
+    });
+  }
+
+  function renderResults(){
+    const s=round1(sumPct());
+    sumPctEl.textContent=fmtPctNb(s);
+    overThreshEl.textContent=parties.filter(p=>p.pct>=THRESH).length;
+    currentResults=allocateSeats(parties.map(p=>p.pct));
+    drawSeatChart(currentResults); drawPctChart(); buildLegend(currentResults); buildCoalList(currentResults);
+    document.getElementById('note').innerHTML=
+      `Grunnmandater gis i fylkene. Utjevningsmandater (19) kan bare gå til partier med <b>minst 4,0&nbsp;%</b> nasjonalt.
+       Modellen bruker modifisert Sainte-Laguë (1,4 – 3 – 5 …) for å ligge nær 169 mandater totalt.`;
+  }
+
+  /* ===== Quiz (10) ===== */
+  function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+  function choice(arr){return arr[Math.floor(Math.random()*arr.length)];}
+  function buildQuiz(){
+    const seats=currentResults.total;
+    const activeIdx=parties.map((p,i)=>({i,p})).filter(x=>x.p.pct>0);
+    const maxIdx=activeIdx.length? activeIdx.reduce((a,b)=> seats[a.i]>=seats[b.i]?a:b).i : -1;
+    const qs=[];
+    const picks=activeIdx.slice().sort(()=>Math.random()-0.5).slice(0,4);
+    picks.forEach(x=>{
+      const real=seats[x.i]; let shown=real; const truth=Math.random()<0.5;
+      if(!truth){ let d=0; while(d===0) d=choice([-3,-2,-1,1,2,3]); shown=Math.max(0,real+d); }
+      qs.push({text:`${x.p.name} har ${shown} mandater.`,answer:truth});
+    });
+    if(maxIdx>=0){
+      const truth=Math.random()<0.5;
+      const label= truth ? parties[maxIdx].name : choice(activeIdx.filter(x=>x.i!==maxIdx)).p.name;
+      qs.push({text:`Største parti er ${label}.`,answer:truth});
+    }
+    const pool=parties.map((p,i)=>({i,p,over:p.pct>=THRESH})).filter(x=>x.p.pct>0).slice(0,4);
+    pool.slice(0,2).forEach(x=>{
+      const truth=Math.random()<0.6? x.over : !x.over;
+      const ord=truth?'over':'under'; qs.push({text:`${x.p.name} er ${ord} sperregrensen.`,answer:truth});
+    });
+    if(activeIdx.length>=2){
+      for(let t=0;t<2;t++){
+        const a=choice(activeIdx), b=choice(activeIdx.filter(z=>z.i!==a.i));
+        const real=seats[a.i]+seats[b.i] >=85;
+        const truth=Math.random()<0.6? real : !real;
+        qs.push({text:`Koalisjonen ${a.p.name} + ${b.p.name} har flertall.`,answer:truth});
+      }
+    }
+    qs.push({text:`Flertall i Stortinget er 85 mandater.`,answer:true});
+    while(qs.length<10) qs.push({text:`Stortinget har 169 mandater.`,answer:true});
+    const final=qs.slice(0,10);
+
+    let score=0; quizList.innerHTML=''; quizScoreEl.textContent='0';
+    final.forEach((q,idx)=>{
+      const row=document.createElement('div'); row.className='quiz-item';
+      row.innerHTML=`<div class="q">${idx+1}. ${q.text}</div>
+                     <button class="tbtn">Riktig</button><button class="fbtn">Galt</button>`;
+      const t=row.querySelector('.tbtn'), f=row.querySelector('.fbtn');
+      function lock(){t.disabled=true;f.disabled=true;}
+      function msg(ok){const m=document.createElement('div'); m.className='msg '+(ok?'good':'bad'); m.textContent=ok?'Riktig!':'Feil.'; row.appendChild(m);}
+      t.addEventListener('click',()=>{const ok=q.answer===true; if(ok) score++; quizScoreEl.textContent=String(score); msg(ok); lock();});
+      f.addEventListener('click',()=>{const ok=q.answer===false; if(ok) score++; quizScoreEl.textContent=String(score); msg(ok); lock();});
+      quizList.appendChild(row);
+    });
+  }
+
+  /* ===== Ordforklaringer (A2) ===== */
+  const GLOSSARY={
+    'Sperregrense':'Sperregrense er en grense for å få ekstra mandater. I Norge er grensen 4 %. Partier under 4 % kan få vanlige mandater i noen fylker, men får ikke utjevningsmandater. Eksempel: 3,9 % → ingen utjevning. 5,0 % → kan få utjevning.',
+    'Utjevningsmandat':'Dette er 19 ekstra mandater, ett i hvert fylke. De gjør resultatet mer rettferdig i hele landet. Bare partier med minst 4 % nasjonalt kan få dem. Eksempel: Et parti som nesten mangler et mandat i et fylke kan få det via utjevning.',
+    'Mandat':'Et mandat er én plass på Stortinget. Det finnes 169 plasser. Eksempel: Et parti med 30 mandater har 30 representanter.',
+    'Grunnmandat':'Mandat som deles ut direkte i fylkene, etter stemmer i fylket. Disse deles ut først, før utjevningsmandater.',
+    'Valgdistrikt (fylke)':'Norge er delt i valgdistrikter som er fylker. Hvert fylke har flere grunnmandater og ett utjevningsmandat. Store fylker får flere mandater.',
+    'Modifisert Sainte-Laguë':'Metode for å fordele mandater proporsjonalt. Første deling er med 1,4, deretter 3, 5, 7 … Dette gir en rettferdig fordeling. Du trenger ikke regne – appen gjør det.',
+    'Sperregrense i praksis':'Under 4 %: Partiet kan fortsatt vinne noen seter i fylker, men ikke utjevning. Over 4 %: Partiet er med i kampen om de 19 utjevningsmandatene.',
+    'Flertall':'Et parti eller en koalisjon har flertall når de har 85 mandater eller mer. Da kan de styre Stortinget. Eksempel: 86 = flertall.',
+    'Koalisjon':'To eller flere partier som samarbeider. De legger sammen mandatene. Eksempel: Parti A (40) + Parti B (45) = 85 → flertall.',
+    'Stortingsperiode':'Stortinget velges for 4 år. Det er ikke vanlig med nyvalg midt i perioden.'
+  };
+  const glossaryBtns=document.getElementById('glossaryBtns');
+  const glossaryPanel=document.getElementById('glossaryPanel');
+  Object.keys(GLOSSARY).forEach(key=>{
+    const b=document.createElement('button'); b.className='gbtn'; b.textContent=key;
+    b.addEventListener('click',()=>{ glossaryPanel.innerHTML=`<b>${key}:</b> ${GLOSSARY[key]}`; glossaryPanel.classList.add('show'); glossaryPanel.scrollIntoView({behavior:'smooth',block:'nearest'});});
+    glossaryBtns.appendChild(b);
+  });
+
+  /* ===== Start ===== */
+  buildControls();
+  // Resultater/koalisjon/quiz vises først etter «Send inn»
+})();
+</script>
+</body>
+</html>
